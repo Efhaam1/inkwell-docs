@@ -1,0 +1,4 @@
+Team sync notes for the week.
+This paragraph has two lines, which should become a line break.
+
+Second paragraph starts after a blank line. It mentions the Q3 plan and the onboarding checklist.
