@@ -1,14 +1,10 @@
 import mammoth from "mammoth";
 import { marked } from "marked";
 import { TooLargeError, UnsupportedFileError } from "./errors";
-import { sanitizeContent } from "./sanitize";
-import { IMPORT_MAX_BYTES, TITLE_MAX } from "./types";
+import { escapeHtml, sanitizeContent } from "./sanitize";
+import { CONTENT_MAX_BYTES, IMPORT_MAX_BYTES, TITLE_MAX } from "./types";
 
 type Converter = (bytes: Buffer) => Promise<string>;
-
-function escapeHtml(text: string): string {
-  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
 
 const convertText: Converter = async (bytes) =>
   bytes
@@ -37,7 +33,7 @@ const CONVERTERS: Record<string, Converter> = {
   docx: convertDocx,
 };
 
-export interface ImportedFile {
+interface ImportedFile {
   title: string;
   html: string;
 }
@@ -64,8 +60,10 @@ export async function importFile(filename: string, bytes: Buffer): Promise<Impor
     throw new UnsupportedFileError("Unsupported file type. Upload a .txt, .md or .docx file.");
   }
   assertWithinImportLimit(bytes.length);
-  return {
-    title: base.trim().slice(0, TITLE_MAX) || "Untitled document",
-    html: sanitizeContent(await convert(bytes)),
-  };
+  const html = sanitizeContent(await convert(bytes));
+  // Saving enforces the same cap, so a larger result could never be saved after import.
+  if (Buffer.byteLength(html) > CONTENT_MAX_BYTES) {
+    throw new TooLargeError("This file is too large to import (converted document is over 1MB).");
+  }
+  return { title: base.trim().slice(0, TITLE_MAX) || "Untitled document", html };
 }

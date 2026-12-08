@@ -6,7 +6,7 @@ import type { DocSummary } from "@/lib/types";
 import { Avatar } from "../avatar";
 import { relativeTime } from "../format";
 
-export function RoleBadge({ role }: { role: DocSummary["role"] }) {
+function RoleBadge({ role }: { role: DocSummary["role"] }) {
   const styles = role === "editor" ? "bg-accent-soft text-accent" : role === "viewer" ? "bg-sunken text-muted" : "bg-sunken text-ink";
   return <span className={`badge ${styles}`}>{role === "owner" ? "Owner" : role === "editor" ? "Can edit" : "View only"}</span>;
 }

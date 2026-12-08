@@ -5,7 +5,7 @@ const ALIGN_ONLY = { "text-align": [/^(left|right|center|justify)$/] };
 const OPTIONS: sanitizeHtml.IOptions = {
   allowedTags: [
     "p", "br", "h1", "h2", "h3", "strong", "b", "em", "i", "u", "s",
-    "ul", "ol", "li", "blockquote", "code", "pre", "hr", "a",
+    "del", "ul", "ol", "li", "blockquote", "code", "pre", "hr", "a",
   ],
   allowedAttributes: {
     a: ["href", "target", "rel"],
@@ -35,6 +35,10 @@ const ENTITIES: Record<string, string> = {
   "&quot;": '"',
   "&#39;": "'",
 };
+
+export function escapeHtml(text: string): string {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
 
 /** Plain-text rendering of HTML with block boundaries turned into spaces. */
 export function htmlToText(html: string): string {

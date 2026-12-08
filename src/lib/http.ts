@@ -13,7 +13,7 @@ const STATUS: Record<ErrorCode, number> = {
   INTERNAL: 500,
 };
 
-export function errorResponse(error: unknown): Response {
+function errorResponse(error: unknown): Response {
   if (error instanceof AppError) {
     const body: ApiError = { error: error.message, code: error.code };
     if (error.details !== undefined) body.details = error.details;

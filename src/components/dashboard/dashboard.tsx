@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FilePlus2, FileUp, Loader2, UploadCloud } from "lucide-react";
-import { IMPORT_ACCEPT, IMPORT_MAX_BYTES, type DocDetail, type DocListResponse, type DocSummary, type PublicUser } from "@/lib/types";
+import { IMPORT_ACCEPT, type DocDetail, type DocListResponse, type DocSummary, type PublicUser } from "@/lib/types";
 import { api, errorMessage } from "../api";
 import { Logo } from "../avatar";
+import { importFileError } from "../format";
 import { UserMenu } from "../user-menu";
 import { useToast } from "../toast";
 import { DocRow } from "./doc-row";
@@ -47,9 +48,8 @@ export function Dashboard({ user }: { user: PublicUser }) {
   }
 
   const importFile = useCallback(async (file: File) => {
-    const ext = file.name.slice(file.name.lastIndexOf(".")).toLowerCase();
-    if (!IMPORT_ACCEPT.split(",").includes(ext)) return toast.error("Unsupported file. Use .txt, .md, or .docx.");
-    if (file.size > IMPORT_MAX_BYTES) return toast.error("That file is over 5 MB.");
+    const problem = importFileError(file);
+    if (problem) return toast.error(problem);
     setBusy("import");
     try {
       const form = new FormData();

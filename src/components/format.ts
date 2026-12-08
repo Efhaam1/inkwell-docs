@@ -1,3 +1,5 @@
+import { IMPORT_ACCEPT, IMPORT_MAX_BYTES } from "@/lib/types";
+
 const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
 
 export function relativeTime(iso: string, now = Date.now()): string {
@@ -10,4 +12,11 @@ export function relativeTime(iso: string, now = Date.now()): string {
   return new Date(iso).toLocaleDateString("en", { month: "short", day: "numeric", year: "numeric" });
 }
 
-export const firstName = (name: string) => name.split(" ")[0];
+/** Client-side pre-check for imports (the server validates again); returns a message, or null if OK. */
+export function importFileError(file: File): string | null {
+  const dot = file.name.lastIndexOf(".");
+  const extension = dot >= 0 ? file.name.slice(dot).toLowerCase() : "";
+  if (!IMPORT_ACCEPT.split(",").includes(extension)) return "Unsupported file. Use .txt, .md, or .docx.";
+  if (file.size > IMPORT_MAX_BYTES) return "That file is over 5 MB.";
+  return null;
+}

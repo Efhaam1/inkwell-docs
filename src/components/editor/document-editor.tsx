@@ -6,7 +6,7 @@ import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
 import TextAlign from "@tiptap/extension-text-align";
-import { AlertTriangle, ArrowLeft, Eye } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Eye, Share2 } from "lucide-react";
 import type { DocDetail, PublicUser, SharesResponse } from "@/lib/types";
 import { api } from "../api";
 import { useDocumentSaver } from "@/hooks/use-document-saver";
@@ -17,7 +17,6 @@ import { Collaborators } from "./collaborators";
 import { ShareDialog } from "./share-dialog";
 import { OverflowMenu } from "./overflow-menu";
 import { UserMenu } from "../user-menu";
-import { Share2 } from "lucide-react";
 
 const countWords = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;
 

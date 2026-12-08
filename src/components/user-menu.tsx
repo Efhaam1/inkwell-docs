@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
+import { useDismiss } from "@/hooks/use-dismiss";
 import type { PublicUser } from "@/lib/types";
 import { Avatar } from "./avatar";
 import { api } from "./api";
@@ -14,14 +15,7 @@ export function UserMenu({ user }: { user: PublicUser }) {
   const router = useRouter();
   const toast = useToast();
 
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => { document.removeEventListener("mousedown", onDown); document.removeEventListener("keydown", onKey); };
-  }, [open]);
+  useDismiss(ref, open, useCallback(() => setOpen(false), []));
 
   async function logout() {
     try {

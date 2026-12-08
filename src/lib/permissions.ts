@@ -6,6 +6,5 @@ export function resolveRole(ownerId: string, userId: string, shareRole: ShareRol
   return shareRole;
 }
 
-export const canView = (role: Role | null): boolean => role !== null;
 export const canEdit = (role: Role | null): boolean => role === "owner" || role === "editor";
 export const canManage = (role: Role | null): boolean => role === "owner";

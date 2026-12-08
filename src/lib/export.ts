@@ -1,17 +1,14 @@
 import TurndownService from "turndown";
+import { escapeHtml } from "./sanitize";
 import type { DocDetail } from "./types";
 
-export type ExportFormat = "md" | "html";
+type ExportFormat = "md" | "html";
 
 const turndown = new TurndownService({ headingStyle: "atx", codeBlockStyle: "fenced", bulletListMarker: "-" });
 turndown.addRule("strikethrough", {
   filter: ["s"],
   replacement: (content) => `~~${content}~~`,
 });
-
-function escapeHtml(text: string): string {
-  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
 
 function standaloneHtml(title: string, body: string): string {
   return `<!doctype html>

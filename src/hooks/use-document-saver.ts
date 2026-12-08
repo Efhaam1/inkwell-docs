@@ -9,6 +9,8 @@ type Patch = { title?: string; content?: string };
 
 const DEBOUNCE_MS = 800;
 const RETRY_MS = 5000;
+// fetch rejects keepalive requests whose body exceeds 64KB; larger saves go out as plain requests.
+const KEEPALIVE_MAX_CHARS = 20_000;
 
 /**
  * Debounced, serialized autosave. Only one PATCH is in flight at a time; edits made meanwhile are
@@ -35,7 +37,7 @@ export function useDocumentSaver(docId: string, initialUpdatedAt: string, enable
       const res = await api<DocDetail>(`/api/documents/${docId}`, {
         method: "PATCH",
         json: { ...patch, baseUpdatedAt: base.current },
-        keepalive: true,
+        keepalive: (patch.title?.length ?? 0) + (patch.content?.length ?? 0) < KEEPALIVE_MAX_CHARS,
       });
       base.current = res.updatedAt;
       inflight.current = false;

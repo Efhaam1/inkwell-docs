@@ -10,15 +10,11 @@ const scryptAsync = promisify(scrypt) as (
 const KEY_LENGTH = 64;
 const DEV_SECRET = "inkwell-dev-secret-change-me";
 
-let warnedAboutSecret = false;
-
 function sessionSecret(): string {
   const secret = process.env.SESSION_SECRET;
   if (secret) return secret;
-  if (process.env.NODE_ENV === "production" && !warnedAboutSecret) {
-    warnedAboutSecret = true;
-    console.warn("SESSION_SECRET is not set; falling back to an insecure development secret.");
-  }
+  // The dev secret is public in the repo; never sign real sessions with it on a deployment.
+  if (process.env.VERCEL) throw new Error("SESSION_SECRET must be set on deployed environments.");
   return DEV_SECRET;
 }
 

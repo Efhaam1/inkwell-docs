@@ -27,6 +27,3 @@ export const shareSchema = z.object({
   email,
   role: z.enum(["viewer", "editor"]),
 });
-
-export type CreateDocumentInput = z.infer<typeof createDocumentSchema>;
-export type UpdateDocumentInput = z.infer<typeof updateDocumentSchema>;

@@ -1,7 +1,7 @@
 import type { Client } from "@libsql/client";
 import { hashPassword } from "./auth";
 
-export const DEMO_PASSWORD = "inkwell-demo";
+const DEMO_PASSWORD = "inkwell-demo";
 
 const USERS = [
   { id: "user-alice", name: "Alice Chen", email: "alice@inkwell.dev", color: "#6366f1" },

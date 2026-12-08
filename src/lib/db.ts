@@ -48,11 +48,24 @@ export function createTestDb(): Promise<Client> {
   return open("file::memory:");
 }
 
+/**
+ * Resolves the URL and auth token as a pair, so a token is never sent to a different database.
+ * Explicit DATABASE_* wins. The TURSO_* pair injected by the Vercel Turso integration is only used
+ * on Vercel, so a `vercel env pull`ed .env.local does not point local dev at the production database.
+ */
+function appDbConfig(): { url: string; authToken?: string } {
+  const { DATABASE_URL, DATABASE_AUTH_TOKEN, TURSO_DATABASE_URL, TURSO_AUTH_TOKEN, VERCEL } = process.env;
+  if (DATABASE_URL) return { url: DATABASE_URL, authToken: DATABASE_AUTH_TOKEN || undefined };
+  if (VERCEL) {
+    if (TURSO_DATABASE_URL) return { url: TURSO_DATABASE_URL, authToken: TURSO_AUTH_TOKEN || undefined };
+    throw new Error("No database configured: set DATABASE_URL or TURSO_DATABASE_URL (the Vercel filesystem is read-only).");
+  }
+  return { url: DEFAULT_URL };
+}
+
 async function openAppDb(): Promise<Client> {
-  const db = await open(
-    process.env.DATABASE_URL || process.env.TURSO_DATABASE_URL || DEFAULT_URL,
-    process.env.DATABASE_AUTH_TOKEN || process.env.TURSO_AUTH_TOKEN,
-  );
+  const { url, authToken } = appDbConfig();
+  const db = await open(url, authToken);
   await seedDocuments(db);
   return db;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canEdit, canManage, canView, resolveRole } from "@/lib/permissions";
+import { canEdit, canManage, resolveRole } from "@/lib/permissions";
 
 describe("resolveRole", () => {
   it("gives the owner the owner role regardless of shares", () => {
@@ -18,12 +18,11 @@ describe("resolveRole", () => {
 
 describe("capabilities", () => {
   it.each([
-    ["owner", true, true, true],
-    ["editor", true, true, false],
-    ["viewer", true, false, false],
-    [null, false, false, false],
-  ] as const)("%s => view %s, edit %s, manage %s", (role, view, edit, manage) => {
-    expect(canView(role)).toBe(view);
+    ["owner", true, true],
+    ["editor", true, false],
+    ["viewer", false, false],
+    [null, false, false],
+  ] as const)("%s => edit %s, manage %s", (role, edit, manage) => {
     expect(canEdit(role)).toBe(edit);
     expect(canManage(role)).toBe(manage);
   });

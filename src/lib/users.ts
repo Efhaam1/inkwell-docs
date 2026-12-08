@@ -1,14 +1,6 @@
 import type { Client } from "@libsql/client";
 import type { PublicUser } from "./types";
 
-type UserRow = {
-  id: string;
-  name: string;
-  email: string;
-  color: string;
-  password_hash: string;
-};
-
 export function toPublicUser(row: Record<string, unknown>): PublicUser {
   return {
     id: String(row.id),
@@ -33,10 +25,9 @@ export async function findCredentials(
   db: Client,
   email: string,
 ): Promise<{ user: PublicUser; passwordHash: string } | null> {
-  const { rows } = await db.execute({ sql: "SELECT * FROM users WHERE email = ?", args: [email] });
+  const { rows } = await db.execute({ sql: "SELECT id, name, email, color, password_hash FROM users WHERE email = ?", args: [email] });
   if (!rows[0]) return null;
-  const row = rows[0] as unknown as UserRow;
-  return { user: toPublicUser(row), passwordHash: row.password_hash };
+  return { user: toPublicUser(rows[0]), passwordHash: String(rows[0].password_hash) };
 }
 
 export async function listOtherUsers(db: Client, userId: string): Promise<PublicUser[]> {

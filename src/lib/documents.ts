@@ -168,7 +168,15 @@ export async function updateDocument(
 export async function deleteDocument(db: Client, userId: string, documentId: string): Promise<void> {
   const { role } = await loadAccess(db, userId, documentId);
   if (!canManage(role)) throw new ForbiddenError("Only the owner can delete this document");
-  await db.execute({ sql: "DELETE FROM documents WHERE id = ?", args: [documentId] });
+  // Delete shares explicitly: over remote libSQL (Turso) each request runs on a fresh stream, so the
+  // connection-level `PRAGMA foreign_keys = ON` from startup does not apply and ON DELETE CASCADE won't fire.
+  await db.batch(
+    [
+      { sql: "DELETE FROM document_shares WHERE document_id = ?", args: [documentId] },
+      { sql: "DELETE FROM documents WHERE id = ?", args: [documentId] },
+    ],
+    "write",
+  );
 }
 
 function toShareEntry(row: Row): ShareEntry {

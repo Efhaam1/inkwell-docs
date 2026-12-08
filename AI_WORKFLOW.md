@@ -23,11 +23,12 @@
 - **Word counter.** The generated counter used TipTap's `useEditorState` and stayed at "0 words". Manual browser testing caught it. It was replaced with state updated on editor create and update.
 - **Dashboard overflow.** Rows overflowed their column because a CSS grid track grew to fit truncated text. This was caught visually and fixed with `grid-cols-1` (`minmax(0,1fr)`).
 - **Excerpts.** Excerpts repeated the document title, because documents start with an H1 of the title. Excerpts now strip it.
+- **Review pass after the build.** A separate review agent read the whole codebase and fixed real bugs. Autosave sent `keepalive` on every save, and browsers reject keepalive bodies over 64 KB, so large documents failed to save. Imports could produce content over the 1 MB save limit. Markdown `~~strikethrough~~` was stripped on import. Document deletion relied on a foreign-key cascade that does not run on Turso's per-request connections. The session secret silently fell back to a public dev value. The agent also removed dead code, scaffold assets, and three duplicated helpers. Each fix was re-verified with types, lint, tests, and a build before redeploying.
 - **Deploy step.** A deploy step that would accept third-party marketplace terms was held for explicit human approval rather than run automatically.
 
 ## Verification
 
-- `tsc --noEmit`, ESLint, the 34 vitest tests, and a production `next build`.
+- `tsc --noEmit`, ESLint, the 36 vitest tests, and a production `next build`.
 - A curl smoke test of every API route, including negative cases: 401 without a session, 403 for a viewer's edit, 404 for a document not shared with the caller, 409 for a stale save, 415 for an unsupported file, and XSS payloads stripped from stored content.
 - A manual browser walkthrough: login, edit, autosave, reload and confirm persistence, share dialog, viewer read-only view, and Markdown import.
 - A final check of the deployed URL.

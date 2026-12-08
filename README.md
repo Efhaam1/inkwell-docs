@@ -59,7 +59,7 @@ The SQLite database is created at `data/inkwell.db` on first run and seeded with
 
 ## Tests
 
-`npm test` runs 34 tests across five files:
+`npm test` runs 36 tests across five files:
 
 - `permissions.test.ts`: role resolution and capability checks.
 - `auth.test.ts`: scrypt password hashing and signed session cookies.
@@ -76,6 +76,7 @@ The app is designed for Vercel with a Turso database.
    - `DATABASE_URL=libsql://...`
    - `DATABASE_AUTH_TOKEN=...`
    - `SESSION_SECRET=...` (a long random value, for example from `openssl rand -base64 32`)
+   If the Vercel Turso integration is installed instead, it injects `TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN`; these are used on Vercel when `DATABASE_URL` is not set (never locally, so a pulled `.env.local` keeps local dev on the SQLite file).
 3. Deploy. The same libSQL code path runs locally (file) and in production (Turso).
 
 If `SESSION_SECRET` is unset, the app falls back to a development secret and logs a warning in production.

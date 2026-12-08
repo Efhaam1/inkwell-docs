@@ -20,7 +20,6 @@ The README has a two-minute path for reviewing sharing.
 
 - `src/`: application source (pages, API routes, components, hooks, library code)
 - `tests/`: vitest suites and the `.docx` fixture helper
-- `public/`: static assets
 - Root config and project files: `package.json`, `package-lock.json`, `tsconfig.json`, `next.config.ts`, `eslint.config.mjs`, `vitest.config.ts`, `.env.example`, `AGENTS.md`
 - `README.md`: setup, features, scripts, tests, deployment
 - `ARCHITECTURE.md`: stack, data model, access model, autosave, tradeoffs
@@ -43,7 +42,7 @@ Not included, because they are generated or local: `node_modules/`, `.next/`, `.
 - Access control: 404 for documents a user cannot see, 403 for actions their role does not allow.
 - Import of `.txt`, `.md`, and `.docx` (up to 5 MB) as a new document or into the current one.
 - Export as Markdown or HTML.
-- Tests: 34 passing (`npm test`).
+- Tests: 36 passing (`npm test`).
 
 ## What is incomplete or intentionally cut
 

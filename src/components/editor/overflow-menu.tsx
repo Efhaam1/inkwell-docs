@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { FileCode2, FileDown, FileUp, Loader2, MoreHorizontal } from "lucide-react";
-import { IMPORT_ACCEPT, IMPORT_MAX_BYTES } from "@/lib/types";
+import { IMPORT_ACCEPT } from "@/lib/types";
+import { useDismiss } from "@/hooks/use-dismiss";
 import { api, errorMessage } from "../api";
+import { importFileError } from "../format";
 import { useToast } from "../toast";
 
 export function OverflowMenu({ docId, canEdit, onImport }: { docId: string; canEdit: boolean; onImport: (html: string) => void }) {
@@ -13,19 +15,11 @@ export function OverflowMenu({ docId, canEdit, onImport }: { docId: string; canE
   const file = useRef<HTMLInputElement>(null);
   const toast = useToast();
 
-  useEffect(() => {
-    if (!open) return;
-    const down = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
-    document.addEventListener("mousedown", down);
-    document.addEventListener("keydown", key);
-    return () => { document.removeEventListener("mousedown", down); document.removeEventListener("keydown", key); };
-  }, [open]);
+  useDismiss(ref, open, useCallback(() => setOpen(false), []));
 
   async function upload(f: File) {
-    const ext = f.name.slice(f.name.lastIndexOf(".")).toLowerCase();
-    if (!IMPORT_ACCEPT.split(",").includes(ext)) return toast.error("Unsupported file. Use .txt, .md, or .docx.");
-    if (f.size > IMPORT_MAX_BYTES) return toast.error("That file is over 5 MB.");
+    const problem = importFileError(f);
+    if (problem) return toast.error(problem);
     setBusy(true);
     try {
       const form = new FormData();
