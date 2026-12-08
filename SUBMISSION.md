@@ -1,6 +1,6 @@
 # Submission
 
-**Live URL:** _LIVE_URL_
+**Live URL:** https://inkwell-docs-ruby.vercel.app
 
 **Walkthrough video:** _VIDEO_URL_ (to be added)
 
@@ -28,7 +28,7 @@ The README has a two-minute path for reviewing sharing.
 - `SUBMISSION.md`: this file
 - `VIDEO_URL.txt`: link to the walkthrough video
 - `samples/`: sample import files (`notes.txt`, `meeting-notes.md`)
-- `screenshots/`: screenshots of the main views (folder to be added before submission)
+- `screenshots/`: screenshots of the main views 
 
 Not included, because they are generated or local: `node_modules/`, `.next/`, `.vercel/`, `.git/`, `.env.local`, and `data/inkwell.db`. The database is recreated and seeded on first run.
 

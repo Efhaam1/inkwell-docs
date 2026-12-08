@@ -49,7 +49,10 @@ export function createTestDb(): Promise<Client> {
 }
 
 async function openAppDb(): Promise<Client> {
-  const db = await open(process.env.DATABASE_URL || DEFAULT_URL, process.env.DATABASE_AUTH_TOKEN);
+  const db = await open(
+    process.env.DATABASE_URL || process.env.TURSO_DATABASE_URL || DEFAULT_URL,
+    process.env.DATABASE_AUTH_TOKEN || process.env.TURSO_AUTH_TOKEN,
+  );
   await seedDocuments(db);
   return db;
 }

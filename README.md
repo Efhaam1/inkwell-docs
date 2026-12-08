@@ -2,7 +2,7 @@
 
 Inkwell is a lightweight collaborative document editor: rich-text docs, file import, sharing with viewer and editor roles, and export. It is built with Next.js 16, TipTap v3, and libSQL (SQLite locally, Turso in production).
 
-**Live demo:** _LIVE_URL_
+**Live demo:** https://inkwell-docs-ruby.vercel.app
 
 ## Demo accounts
 
