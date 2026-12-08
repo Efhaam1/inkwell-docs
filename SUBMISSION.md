@@ -1,64 +1,65 @@
 # Submission
 
-**Live URL:** https://inkwell-docs-ruby.vercel.app
+- Live app: https://inkwell-docs-ruby.vercel.app
+- Walkthrough video: https://youtu.be/x0s797MXPRI
+- Source on GitHub: https://github.com/Efhaam1/inkwell-docs
 
-**Walkthrough video:** _VIDEO_URL_ (to be added)
+## Logins for testing
 
-## Demo credentials
+All three accounts use the password `inkwell-demo`.
 
-Password for all accounts: `inkwell-demo`
-
-| Email | Role in the seed data |
+| Email | Role in the demo data |
 | --- | --- |
-| alice@inkwell.dev | Owner of "Q3 Planning Notes" |
-| bob@inkwell.dev | Editor on "Q3 Planning Notes"; owner of "Onboarding Checklist" |
+| alice@inkwell.dev | Owns "Q3 Planning Notes" |
+| bob@inkwell.dev | Editor on "Q3 Planning Notes", owns "Onboarding Checklist" |
 | carol@inkwell.dev | Viewer on "Q3 Planning Notes" |
 
-The README has a two-minute path for reviewing sharing.
+The README has a quick path for checking sharing.
 
-## What is included
+## What's in this folder
 
-- `src/`: application source (pages, API routes, components, hooks, library code)
-- `tests/`: vitest suites and the `.docx` fixture helper
-- Root config and project files: `package.json`, `package-lock.json`, `tsconfig.json`, `next.config.ts`, `eslint.config.mjs`, `vitest.config.ts`, `.env.example`, `AGENTS.md`
-- `README.md`: setup, features, scripts, tests, deployment
-- `ARCHITECTURE.md`: stack, data model, access model, autosave, tradeoffs
-- `AI_WORKFLOW.md`: how AI tools were used and what was verified
+- `src/`: the app (pages, API routes, components, hooks, server code)
+- `tests/`: the test suites
+- `samples/`: a `.txt` and a `.md` file to try the importer with
+- `screenshots/`: login, dashboard, editor, share dialog and the viewer's read-only view
+- Config: `package.json`, `package-lock.json`, `tsconfig.json`, `next.config.ts`, `eslint.config.mjs`, `vitest.config.ts`, `.env.example`
+- `README.md`: setup, how to run it, tests and deployment
+- `ARCHITECTURE.md`: how it's built and the trade-offs I made
+- `AI_WORKFLOW.md`: how I used AI and how I checked its work
+- `SPEC.md`: the spec I wrote at the start
 - `SUBMISSION.md`: this file
-- `VIDEO_URL.txt`: link to the walkthrough video
-- `samples/`: sample import files (`notes.txt`, `meeting-notes.md`)
-- `screenshots/`: screenshots of the main views 
+- `VIDEO_URL.txt`: the link to the walkthrough
 
-Not included, because they are generated or local: `node_modules/`, `.next/`, `.vercel/`, `.git/`, `.env.local`, and `data/inkwell.db`. The database is recreated and seeded on first run.
+I left out `node_modules`, build output and the local database. The database is created and seeded automatically the first time you run the app.
 
-## What is working end to end
+## What works end to end
 
-- Login with the seeded accounts, and sign-out.
-- Dashboard with My documents and Shared with me sections, plus create, delete (owner only), and import (drag-and-drop or button).
-- Editor with the formatting toolbar, title editing, word count, and autosave with a Saving / Saved indicator.
-- Persistence: edits survive a reload.
-- Conflict detection: a stale save returns 409 and the editor shows a Reload banner.
-- Sharing: owner adds people by email with Viewer or Editor role, changes roles, and removes people. Viewers get a read-only editor.
-- Access control: 404 for documents a user cannot see, 403 for actions their role does not allow.
-- Import of `.txt`, `.md`, and `.docx` (up to 5 MB) as a new document or into the current one.
-- Export as Markdown or HTML.
-- Tests: 36 passing (`npm test`).
+- Logging in with the demo accounts and signing out.
+- The dashboard, with separate "My documents" and "Shared with me" sections, plus creating, deleting (owners only) and importing files.
+- The editor: the formatting toolbar, renaming, word count and autosave with a status indicator.
+- Everything persists. Refresh and it's all still there, formatting included.
+- Conflict detection: a stale save gets rejected and you're asked to reload.
+- Sharing by email as Viewer or Editor, changing roles and removing people. Viewers get a read-only editor.
+- Access control on the server: 404 for docs you can't see, 403 for actions your role doesn't allow.
+- Importing `.txt`, `.md` and `.docx` up to 5 MB, as a new doc or into the open one.
+- Exporting to Markdown or HTML.
+- 36 passing tests (`npm test`).
 
-## What is incomplete or intentionally cut
+## What's missing or cut on purpose
 
-- Real-time co-editing. Two people editing at once get last-write-wins with a conflict banner, not live merging. Presence indicators are not included.
+- Real-time co-editing. If two people save at once, the second gets a conflict banner instead of a live merge, and there are no presence indicators.
 - Comments and suggestions.
 - Version history.
-- Real authentication: no sign-up, password reset, or session revocation. Login uses seeded accounts and a signed cookie.
-- Attachments and image embedding.
+- Real authentication: no sign-up, password reset or session revocation.
+- Attachments and images.
 - Dark mode.
 - Pagination on the dashboard.
 - Rate limiting on login and import.
 
 ## What I'd build next with 2 to 4 more hours
 
-- Yjs with Hocuspocus for real-time co-editing and presence.
-- Version history snapshots on save, with restore.
-- Comments anchored to text ranges.
+- Live co-editing and presence with Yjs and Hocuspocus.
+- Version history with restore.
+- Comments tied to text selections.
 - A Playwright end-to-end test for the share flow.
-- Rate limiting on import and login.
+- Rate limiting on login and import.

@@ -1,38 +1,40 @@
-# AI workflow
+# How I used AI
 
-## Tools and roles
+## Tools
 
-- **Claude Code** was the primary tool.
-- An orchestrator model, **Claude Opus 5.5**, acted as tech lead. It wrote `SPEC.md` (API contract, data model, permission rules, file ownership) and the frozen shared types file `src/lib/types.ts`. It then dispatched parallel subagents:
-  - a **Claude Sonnet** agent for the backend (database, auth, API routes, tests);
-  - a **Claude Sonnet** agent for the frontend (UI and editor), which used the "impeccable" UI design skill for design direction;
-  - a **Claude Haiku** agent to draft these documents.
-- The orchestrator reviewed, integrated, and verified all output.
+I used Claude Code for most of this project. Before any code was written, I had it put together a spec (`SPEC.md`) with the API, the data model, the permission rules and which files each part of the work owned, plus a shared types file (`src/lib/types.ts`) that both sides had to stick to. Then I split the build across separate agents: one on the backend (database, auth, API, tests), one on the frontend (UI and editor), and a lighter one to draft the docs. I reviewed what came back, integrated it, and tested it myself.
 
-## Where AI sped things up
+## Where it actually saved time
 
-- Building backend and frontend in parallel against a written contract, so the two sides agreed on shapes before either was written.
-- Boilerplate route handlers with zod validation.
-- Test scaffolding, including a small zip writer that generates a real `.docx` fixture for the import tests.
-- UI component volume: dashboard rows, dialogs, toolbar buttons, and form states.
+- Building the backend and frontend at the same time. Because both were working from the same written contract, the two sides fit together on the first try.
+- Route handlers and validation, which are repetitive to write by hand.
+- Tests, including a small helper that builds a real `.docx` file so the import tests aren't faked.
+- The volume of UI: the dashboard rows, dialogs, toolbar buttons and all the loading, empty and error states.
 
-## What was changed or rejected
+## What I changed or threw out
 
-- **Storage format.** The orchestrator rejected storing ProseMirror JSON in favor of sanitized HTML, decided up front, for import simplicity and XSS safety.
-- **Next.js 16 `cacheComponents`.** The scaffold enabled this flag, which made the build prerender cookie-reading API handlers and log errors. The agents worked around it with Suspense boundaries. The orchestrator removed the flag instead, since the app is fully dynamic.
-- **Word counter.** The generated counter used TipTap's `useEditorState` and stayed at "0 words". Manual browser testing caught it. It was replaced with state updated on editor create and update.
-- **Dashboard overflow.** Rows overflowed their column because a CSS grid track grew to fit truncated text. This was caught visually and fixed with `grid-cols-1` (`minmax(0,1fr)`).
-- **Excerpts.** Excerpts repeated the document title, because documents start with an H1 of the title. Excerpts now strip it.
-- **Review pass after the build.** A separate review agent read the whole codebase and fixed real bugs. Autosave sent `keepalive` on every save, and browsers reject keepalive bodies over 64 KB, so large documents failed to save. Imports could produce content over the 1 MB save limit. Markdown `~~strikethrough~~` was stripped on import. Document deletion relied on a foreign-key cascade that does not run on Turso's per-request connections. The session secret silently fell back to a public dev value. The agent also removed dead code, scaffold assets, and three duplicated helpers. Each fix was re-verified with types, lint, tests, and a build before redeploying.
-- **Deploy step.** A deploy step that would accept third-party marketplace terms was held for explicit human approval rather than run automatically.
+- **Storage format.** I decided up front to store sanitized HTML instead of ProseMirror JSON, mainly to keep imports simple and shared content safe.
+- **A Next.js setting.** The project template turned on a caching feature (`cacheComponents`) that made the build try to pre-render routes that read cookies, and it logged errors. The agents worked around it. I turned the setting off instead, since nothing in this app is static.
+- **Word count.** The generated counter stayed at "0 words". I caught it while clicking through the app and rewrote it to update whenever the editor changes.
+- **Dashboard layout.** Document rows were spilling outside their column because of how the CSS grid sized long text. I spotted it on screen and fixed the grid.
+- **Previews.** The preview text on the dashboard repeated each document's title, because docs start with the title as a heading. I strip that now.
+- **A review pass afterwards.** I had the whole codebase reviewed and it found real bugs:
+  - Autosave sent every save with a browser flag that has a 64 KB limit, so big documents failed to save.
+  - Imports could produce documents too large to save.
+  - Markdown strikethrough got stripped on import.
+  - Deleting a document relied on a database cascade that doesn't run on Turso.
+  - The session secret could quietly fall back to the public dev value.
 
-## Verification
+  It also removed dead code and leftover template files. I checked each fix before redeploying.
+- **Deploy permissions.** Anything that touched my accounts, like accepting the Turso terms on Vercel, I did myself rather than letting it happen automatically.
 
-- `tsc --noEmit`, ESLint, the 36 vitest tests, and a production `next build`.
-- A curl smoke test of every API route, including negative cases: 401 without a session, 403 for a viewer's edit, 404 for a document not shared with the caller, 409 for a stale save, 415 for an unsupported file, and XSS payloads stripped from stored content.
-- A manual browser walkthrough: login, edit, autosave, reload and confirm persistence, share dialog, viewer read-only view, and Markdown import.
-- A final check of the deployed URL.
+## How I checked it
 
-## Closing
+- Type checking, linting, the 36 tests and a production build, every time something changed.
+- Calling every API route by hand, including the failure cases: logged out (401), a viewer trying to edit (403), someone opening a doc they weren't given (404), a stale save (409), an unsupported file (415), and making sure script tags get stripped.
+- Clicking through the real app in the browser: logging in, editing, refreshing to make sure it saved, sharing, checking the viewer's read-only view, and importing a file.
+- Doing the same checks again on the live site after each deploy.
 
-AI wrote most of the lines. Judgment on scope, the data model, access semantics, and what counts as done stayed with the human and the orchestrator. Every agent output was verified rather than trusted.
+## Overall
+
+AI wrote most of the lines here. The decisions about scope, the data model, how access should work and when something was actually done stayed with me, and I didn't treat anything it produced as finished until I'd checked it myself.

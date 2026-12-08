@@ -1,125 +1,127 @@
-# Architecture
+# Architecture notes
 
-## Stack and why
+## The short version
 
-- **Next.js 16 (App Router, TypeScript)**: pages and API route handlers in one app, so the demo deploys as one unit.
-- **TipTap v3 on ProseMirror**: a mature rich-text editor with the formatting set needed here (headings, lists, quote, alignment, underline, strike). Its native format is ProseMirror JSON, but it also loads and emits HTML, which shaped the storage decision below.
-- **libSQL (`@libsql/client`)**: SQLite as a file locally and Turso in production. The same driver and SQL run in both places.
-- **zod v4**: validates every request body at the route boundary.
-- **sanitize-html**: enforces the content allowlist on every write and import.
-- **mammoth (.docx), marked (.md), turndown (HTML to Markdown)**: import and export conversions.
-- **Tailwind v4, lucide-react, vitest**: styling, icons, and tests.
+It's one Next.js app. The pages and the API live together, the server talks to a libSQL database, and the editor is TipTap. I kept it to one deployable unit on purpose so there's nothing extra for a reviewer to run.
 
-## Request flow
+What I used and why:
+
+- **Next.js 16 with the App Router.** Pages and API routes in one project, one deploy.
+- **TipTap v3.** It's built on ProseMirror and gives me a solid editor with headings, lists, quotes, alignment and underline without me fighting contenteditable.
+- **libSQL.** It's SQLite as a local file and Turso in production, with the same driver and the same SQL. I didn't want local and production to behave differently.
+- **zod** to validate every request body, **sanitize-html** to control what HTML can be stored, and **mammoth**, **marked** and **turndown** for importing and exporting.
+- **Tailwind** and **lucide** icons for the UI, **vitest** for tests.
+
+## How a request flows
 
 ```
 Browser
-  │  page request ──► proxy.ts (cookie present? else redirect to /login)
+  │  page request ──► proxy.ts (no session cookie? redirect to /login)
   │                       │
   │                       ▼
-  │              Server component / route handler
-  │                       │  requireUser(): verify HMAC-signed cookie, load user
+  │              page / API route
+  │                       │  requireUser(): check the signed cookie, load the user
   │                       ▼
-  │              lib/documents.ts  ──► loadAccess(): one query joining
-  │                       │            documents, owner, and the caller's share row
-  │                       │            resolveRole() ──► permissions.ts (canView / canEdit / canManage)
+  │              lib/documents.ts ──► one query loads the doc, its owner and
+  │                       │            the caller's share row, then works out
+  │                       │            their role (owner / editor / viewer)
   │                       ▼
   │              libSQL (file locally, Turso in production)
   │
-  └─ editor (TipTap) ── useDocumentSaver ── PATCH /api/documents/:id ──► same path
+  └─ editor ── useDocumentSaver ── PATCH /api/documents/:id ──► same path
 ```
 
-Route handlers are wrapped by `route()` in `lib/http.ts`, which maps typed errors to status codes and JSON bodies and turns unexpected errors into a generic 500 (logged server-side, no stack trace in the response).
+Every API route goes through a small `route()` wrapper in `lib/http.ts`. It turns my typed errors into the right status code and a JSON message, and anything unexpected becomes a plain 500 that's logged on the server, so stack traces never reach the browser.
 
-## Data model
+## Data
 
-Three tables (`lib/db.ts`):
+Three tables:
 
-- `users (id, email unique, name, color, password_hash)`
-- `documents (id, title, content, owner_id → users, created_at, updated_at)`. `content` is sanitized HTML.
-- `document_shares (document_id → documents ON DELETE CASCADE, user_id → users, role in {viewer, editor}, created_at)`, primary key `(document_id, user_id)`.
+- `users`: id, email, name, avatar color, password hash
+- `documents`: id, title, content (sanitized HTML), owner, created and updated timestamps
+- `document_shares`: which user has which role (viewer or editor) on which document
 
-Ownership is a column on `documents`, not a share row. The owner is never in `document_shares`, which keeps "owner" a single source of truth. Schema creation is idempotent (`CREATE TABLE IF NOT EXISTS`), and demo users are inserted with `INSERT OR IGNORE` on each database open.
+The owner is a column on the document, not a row in the shares table, so there's exactly one place that says who owns something. The schema and the demo users are created on startup if they don't already exist, so a fresh database just works.
 
-## Access model
-
-Roles are `owner`, `editor`, and `viewer`:
+## Who can do what
 
 | Action | Owner | Editor | Viewer |
 | --- | --- | --- | --- |
-| View document | yes | yes | yes |
-| Edit title and content | yes | yes | no |
+| Open the document | yes | yes | yes |
+| Edit the title and content | yes | yes | no |
 | Share, change roles, remove people | yes | no | no |
-| Delete document | yes | no | no |
+| Delete the document | yes | no | no |
 
-Rules:
+Two rules I cared about:
 
-- **No access returns 404**, so the API does not reveal that a document exists.
-- **Access without the required role returns 403.**
-- Checks run in the repository layer (`lib/documents.ts`), not in the UI. `loadAccess()` resolves the role once per request, and every mutating function checks it before writing. Hiding buttons in the UI is only a convenience; a viewer who calls the API directly gets 403.
-- The pure functions in `lib/permissions.ts` are unit-tested separately from the repository tests.
+- If you have no access at all, you get a **404**, not a 403. The API shouldn't confirm that a document exists to someone who wasn't given it.
+- If you can see the doc but your role doesn't allow the action, you get a **403**.
 
-## Content storage: sanitized HTML
+The checks live in the data layer (`lib/documents.ts`), not in the UI. Hiding the toolbar for viewers is just a nicer experience. A viewer who calls the API directly still gets turned away. The rules themselves are small pure functions in `lib/permissions.ts`, which made them easy to test on their own.
 
-Documents are stored as HTML from the editor's allowlist (`p, br, h1–h3, strong, b, em, i, u, s, ul, ol, li, blockquote, code, pre, hr, a`, with `text-align` only on block tags).
+## Why I store HTML
 
-Why:
+Documents are saved as HTML, limited to a small allowlist: paragraphs, H1 to H3, bold, italic, underline, strike, lists, quotes, code, links and text alignment.
 
-- TipTap loads and emits HTML natively, so the client needs no conversion layer.
-- Server-side import is simple. `.txt`, `.md`, and `.docx` each become HTML, which is then sanitized and stored. No ProseMirror schema has to be reproduced on the server.
-- Sanitizing on every write (`createDocument`, `updateDocument`, and import) means shared content is safe to render for every collaborator. Only the allowlist can reach the database.
+I went back and forth on this versus ProseMirror's JSON format and landed on HTML because:
 
-Tradeoff: HTML is less structured than ProseMirror JSON. Schema-aware operations such as step-based merging, collaborative transforms, or custom node types are harder on HTML. Those are the features a CRDT-based design would need anyway, and they are listed under "not built" below.
+- TipTap reads and writes HTML natively, so the client doesn't need a conversion step.
+- Importing gets much simpler. A `.txt`, `.md` or `.docx` file just becomes HTML on the server, I sanitize it and save it. I don't have to rebuild the editor's schema on the server.
+- Every write goes through the sanitizer, so nothing outside the allowlist can reach the database. That matters once documents are shared, because one person's content is rendered in someone else's browser.
 
-## Autosave and concurrency
+The downside is that HTML is less structured than JSON. If I add real-time co-editing later, I'd move to a CRDT anyway, so this felt like the right call for now.
 
-The editor saves through `hooks/use-document-saver.ts`:
+## Autosave and conflicts
 
-- Each edit is debounced by about 800 ms.
-- Only one `PATCH` is in flight at a time. Edits made while a save is running are merged into one pending patch and sent after the current request completes, using the `updatedAt` from the latest response.
-- Each `PATCH` sends `baseUpdatedAt`. The server compares it with the stored `updated_at`, and the update is a compare-and-swap (`WHERE updated_at = ?`). If either check fails, the server returns **409** instead of overwriting.
-- On 409 the saver stops sending and the editor shows a non-blocking banner with a Reload button. The user's unsaved local copy is not discarded silently.
-- Saves are flushed on window `blur`, `beforeunload`, `pagehide`, and when the page becomes hidden. Those requests use `keepalive: true` so they can finish during unload.
-- Network and 5xx errors keep the pending patch and retry after 5 seconds.
+Saving is handled by `hooks/use-document-saver.ts`:
 
-Conflict detection is last-write-wins with a stale-write check. Two people editing the same document at once will get a conflict banner rather than a merge.
+- Edits are batched and saved about 800 ms after you stop typing.
+- Only one save is in flight at a time. If you keep typing while a save is running, those changes are queued and sent right after.
+- Every save includes the `updatedAt` it was based on. The server only writes if that still matches what's in the database. If someone else saved in the meantime, it returns a **409** instead of overwriting.
+- On a 409, the editor stops saving and shows a banner with a Reload button. Your local changes aren't thrown away silently.
+- When you leave the page or switch tabs, it flushes whatever is pending. Small saves use `keepalive` so they survive the page closing. Large documents skip it, because browsers reject keepalive requests over 64 KB.
+- If the network drops or the server errors, it keeps the pending change and retries every 5 seconds.
 
-## Mocked auth
+So two people editing the same doc at the same moment will see a conflict banner rather than a merge. That's a deliberate limit, covered below.
 
-Auth is intentionally minimal but real in shape:
+## Login
 
-- Three seeded users with scrypt password hashes (`crypto.scrypt`, per-user salt).
-- Login sets an `inkwell_session` cookie containing `<userId>.<HMAC-SHA256(userId)>`. It is httpOnly, sameSite=lax, secure in production, and lasts 7 days.
-- Verification uses `timingSafeEqual`. A tampered or missing cookie yields 401.
-- `proxy.ts` checks only that the cookie is present, for fast redirects. Real verification happens in route handlers and server components.
+Login is intentionally simple, but I built it the way real auth works:
 
-This is not production auth. There is no sign-up, password reset, rate limiting, or session revocation.
+- Three seeded users with salted scrypt password hashes.
+- Logging in sets an httpOnly cookie containing the user id plus an HMAC signature. It's sameSite=lax, secure in production and lasts 7 days.
+- The signature is checked with a timing-safe comparison, and a missing or tampered cookie gets a 401.
+- `proxy.ts` only checks that the cookie exists, for quick redirects. The real check happens in the routes.
 
-## One database path
+There's no sign-up, password reset, rate limiting or way to revoke sessions. I didn't need any of that to demonstrate sharing.
 
-Local development and production use the same code: `createClient({ url, authToken })` with the same schema and seed. Locally the URL is `file:./data/inkwell.db`; in production it is a `libsql://` Turso URL. Tests use `file::memory:` with the same schema code. This avoids "works on my machine" divergence between a local SQLite and a hosted database with different behavior.
+## Same database code everywhere
 
-## What was prioritized
+Local dev, production and the tests all use the same client and the same schema code. Locally it's `file:./data/inkwell.db`, in production it's a Turso URL, and the tests use an in-memory database.
 
-1. **Editing depth.** A real toolbar, keyboard shortcuts, and alignment rather than a plain textarea.
-2. **Access correctness.** Enforced in the repository layer, with tests for each role.
-3. **Persistence.** Autosave with conflict detection, flushed on unload.
-4. **Import.** `.txt`, `.md`, and `.docx`, converted and sanitized on the server.
+One thing I ran into: on Turso every request can land on a fresh connection, so I couldn't rely on SQLite's foreign key cascade to clean up shares when a document is deleted. I delete the shares and the document together in one batch instead.
 
-## What was deliberately cut
+## What I prioritized
 
-- **Real-time co-editing (CRDT / Yjs).** Replaced by last-write-wins with conflict detection. Co-editing would be the largest addition and needs a different content model.
-- **Comments and suggestions.**
-- **Version history.** Only the current content is stored.
-- **Real auth and sign-up.** Seeded users with a signed cookie, as described above.
-- **Attachments and image embedding.**
-- **Dark mode.**
-- **Pagination.** The dashboard loads all owned and shared documents in one request, which is fine at demo scale.
+1. A good editing experience: a real toolbar, shortcuts and alignment, not a textarea.
+2. Getting access control right, enforced on the server and tested for each role.
+3. Not losing work: autosave, conflict detection and flushing when you leave.
+4. Import that actually keeps formatting, for `.txt`, `.md` and `.docx`.
+
+## What I cut on purpose
+
+- **Real-time co-editing.** This is the biggest one. Doing it properly means a CRDT like Yjs and a websocket server, which doesn't fit well on serverless hosting or in this timebox. Conflict detection was the honest middle ground.
+- Comments and suggestion mode.
+- Version history. Only the latest content is kept.
+- Real sign-up and auth.
+- Attachments and images.
+- Dark mode.
+- Pagination on the dashboard. Everything loads in one request, which is fine at this scale.
 
 ## With another 2 to 4 hours
 
-- Yjs with a Hocuspocus server for real-time co-editing and presence. This replaces the 409 path for live sessions.
-- Version history: snapshot the document on save and allow restore.
-- Comments anchored to text ranges.
-- A Playwright end-to-end test for the share flow (owner shares, viewer sees read-only).
-- Rate limiting on import and login.
+- Live co-editing and presence with Yjs and a Hocuspocus server.
+- Version history: save a snapshot on each save and let people restore one.
+- Comments anchored to a piece of text.
+- A Playwright end-to-end test for the whole share flow.
+- Rate limiting on login and import.
